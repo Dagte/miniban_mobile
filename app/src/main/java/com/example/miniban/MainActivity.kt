@@ -33,6 +33,13 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -41,6 +48,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -63,6 +71,7 @@ import androidx.compose.runtime.setValue
 import com.example.miniban.ui.whiteToAlpha
 import com.example.miniban.network.RetrofitClient
 import com.example.miniban.network.Task
+import com.example.miniban.network.CreateTaskRequest
 import com.example.miniban.ui.theme.MinibanTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -204,6 +213,8 @@ fun KanbanBoard(modifier: Modifier = Modifier) {
             val isDropdownExpanded = remember { mutableStateOf(false) }
             val taskUpdateKey = remember { mutableStateOf(0) }
             val selectedColumnIndex = remember { mutableStateOf(-1) }
+            val showCreateDialog = remember { mutableStateOf(false) }
+            val creatingTask = remember { mutableStateOf(false) }
 
             // Handle task update when triggered
             LaunchedEffect(taskUpdateKey.value) {
@@ -270,6 +281,51 @@ fun KanbanBoard(modifier: Modifier = Modifier) {
                         )
                     }
                 }
+
+                // Create Task button (full width), above navigation bar
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = { showCreateDialog.value = true },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                ) { Text("Create Task") }
+            }
+
+            if (showCreateDialog.value) {
+                CreateTaskDialog(
+                    columns = columns,
+                    defaultStatusIndex = currentColumn.value,
+                    onDismiss = { if (!creatingTask.value) showCreateDialog.value = false },
+                    onCreate = { title, desc, statusIdx, pr, due ->
+                        creatingTask.value = true
+                        scope.launch {
+                            try {
+                                val payload = CreateTaskRequest(
+                                    title = title,
+                                    description = desc,
+                                    status = columns[statusIdx],
+                                    priority = pr,
+                                    dueDate = due
+                                )
+                                val resp = withContext(Dispatchers.IO) { RetrofitClient.apiService.createTask(payload) }
+                                if (resp.isSuccessful) {
+                                    showCreateDialog.value = false
+                                    currentColumn.value = statusIdx
+                                    currentTask.value = 0
+                                    triggerRefresh()
+                                } else {
+                                    error.value = "Failed to create task: ${resp.message()}"
+                                }
+                            } catch (e: Exception) {
+                                error.value = "Error creating task: ${e.message}"
+                            } finally {
+                                creatingTask.value = false
+                            }
+                        }
+                    },
+                    submitting = creatingTask.value
+                )
             }
         }
     }
@@ -363,6 +419,114 @@ private fun ColumnHeader(
             }
         }
     }
+}
+
+@Composable
+private fun CreateTaskDialog(
+    columns: List<String>,
+    defaultStatusIndex: Int,
+    onDismiss: () -> Unit,
+    onCreate: (title: String, description: String?, statusIndex: Int, priority: String, dueDate: String?) -> Unit,
+    submitting: Boolean
+) {
+    var title by remember { mutableStateOf("") }
+    var description by remember { mutableStateOf("") }
+    var dueDate by remember { mutableStateOf("") }
+    val priorities = listOf("Low", "Medium", "High")
+    var priorityIndex by remember { mutableStateOf(1) } // default Medium
+    var statusIndex by remember { mutableStateOf(defaultStatusIndex) }
+    var statusMenu by remember { mutableStateOf(false) }
+    var priorityMenu by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = { if (!submitting) onDismiss() },
+        title = { Text("Create Task") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { Text("Title (required)") },
+                    singleLine = true,
+                    enabled = !submitting,
+                )
+                OutlinedTextField(
+                    value = description,
+                    onValueChange = { description = it },
+                    label = { Text("Description (optional)") },
+                    enabled = !submitting,
+                )
+                // Status selector
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small)
+                        .clickable(enabled = !submitting) { statusMenu = true }
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Status: ${columns[statusIndex]}")
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Icon(imageVector = Icons.Default.KeyboardArrowDown, contentDescription = null)
+                    }
+                    DropdownMenu(
+                        expanded = statusMenu,
+                        onDismissRequest = { statusMenu = false }
+                    ) {
+                        columns.forEachIndexed { i, s ->
+                            DropdownMenuItem(text = { Text(s) }, onClick = {
+                                statusIndex = i; statusMenu = false
+                            })
+                        }
+                    }
+                }
+                // Priority selector
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small)
+                        .clickable(enabled = !submitting) { priorityMenu = true }
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Priority: ${priorities[priorityIndex]}")
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Icon(imageVector = Icons.Default.KeyboardArrowDown, contentDescription = null)
+                    }
+                    DropdownMenu(
+                        expanded = priorityMenu,
+                        onDismissRequest = { priorityMenu = false }
+                    ) {
+                        priorities.forEachIndexed { i, s ->
+                            DropdownMenuItem(text = { Text(s) }, onClick = {
+                                priorityIndex = i; priorityMenu = false
+                            })
+                        }
+                    }
+                }
+                OutlinedTextField(
+                    value = dueDate,
+                    onValueChange = { dueDate = it },
+                    label = { Text("Due date (YYYY-MM-DD, optional)") },
+                    singleLine = true,
+                    enabled = !submitting
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val pr = priorities[priorityIndex]
+                    val dd = dueDate.ifBlank { null }
+                    onCreate(title.trim(), description.ifBlank { null }, statusIndex, pr, dd)
+                },
+                enabled = title.isNotBlank() && !submitting
+            ) { Text("Create") }
+        },
+        dismissButton = {
+            TextButton(onClick = { if (!submitting) onDismiss() }, enabled = !submitting) { Text("Cancel") }
+        }
+    )
 }
 
 @Composable
