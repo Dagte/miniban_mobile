@@ -1,0 +1,68 @@
+# Android/Gradle/IDE
+*.iml
+.gradle/
+/.gradle/
+.kotlin/
+local.properties
+/local.properties
+.DS_Store
+
+# Build outputs
+/build/
+app/build/
+*/build/
+.cxx/
+.externalNativeBuild/
+
+# Android Studio/IntelliJ project files
+# Ignore everything in .idea, but allow select shared settings
+.idea/*
+!.idea/codeStyles/
+!.idea/runConfigurations/
+!.idea/inspectionProfiles/
+# Explicitly ignore user-specific files
+/.idea/caches/
+/.idea/libraries/
+/.idea/modules.xml
+/.idea/workspace.xml
+/.idea/navEditor.xml
+/.idea/assetWizardSettings.xml
+/.idea/tasks.xml
+/.idea/usage.statistics.xml
+/.idea/shelf/
+/.idea/httpRequests/
+
+# Gradle
+gradle-app.setting
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties
+
+# Logs
+*.log
+
+# OS junk
+Thumbs.db
+.AppleDouble
+.LSOverride
+
+# Captures
+/captures/
+
+# Local config
+*.keystore
+*.jks
+**/google-services.json
+**/GoogleService-Info.plist
+
+# Signing/keys (do not commit)
+signing.properties
+keystore.properties
+
+# Misc
+*.apk
+*.ap_ 
+*.aab
+*.aar
+*.hprof
+*.orig
+*.rej

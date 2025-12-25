@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Miniban</string>
+    <!-- Remote minimalistic cat SVGs from OpenMoji (CC BY-SA 4.0). Replace with your preferred assets. -->
+    <string name="cat_todo_url">https://raw.githubusercontent.com/hfg-gmuend/openmoji/master/black/svg/1F431.svg</string>
+    <string name="cat_inprogress_url">https://raw.githubusercontent.com/hfg-gmuend/openmoji/master/black/svg/1F408.svg</string>
+    <string name="cat_done_url">https://raw.githubusercontent.com/hfg-gmuend/openmoji/master/black/svg/1F431.svg</string>
+</resources>
