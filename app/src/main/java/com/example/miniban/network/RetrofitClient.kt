@@ -4,7 +4,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
-    private const val BASE_URL = "https://b21fa050ad89.ngrok-free.app/"
+    private const val BASE_URL = "https://miniban.onrender.com/"
     
     val apiService: ApiService by lazy {
         Retrofit.Builder()

@@ -68,7 +68,7 @@ Primary composable: `KanbanBoard` in `MainActivity.kt:35` encapsulates state (ta
 
 ## Networking
 
-- Base URL: `RetrofitClient` uses `https://b21fa050ad89.ngrok-free.app/` (`RetrofitClient.kt:5`). This looks like a temporary ngrok endpoint; expect it to expire.
+- Base URL: `RetrofitClient` uses `https://miniban.onrender.com/`.
 - API interface: `ApiService.kt:1`
   - `GET /tasks` → `Response<List<Task>>`
   - `PUT /tasks/{task_id}` → `Response<Task>` with body `{"status": "To Do|In Progress|Done"}`
@@ -143,4 +143,3 @@ private const val BASE_URL = BuildConfig.BASE_URL
 ## License
 
 No license file was found in this repository. Add one if you plan to distribute the app.
-
